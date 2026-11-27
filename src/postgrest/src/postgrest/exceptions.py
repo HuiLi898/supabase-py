@@ -113,3 +113,11 @@ def generate_default_error_message(r: Response) -> dict[str, Any]:
         "hint": None,
         "details": r.text or None,
     }
+
+
+def parse_error_response(r: Response) -> dict[str, Any]:
+    """Parse an error response, falling back if all error fields are missing."""
+    error = dict(APIErrorFromJSON.model_validate_json(r.content))
+    if all(value is None for value in error.values()):
+        return generate_default_error_message(r)
+    return error

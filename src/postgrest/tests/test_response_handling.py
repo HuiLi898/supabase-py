@@ -188,3 +188,39 @@ def test_api_error_repr_lists_present_fields() -> None:
 
 def test_api_error_repr_without_fields() -> None:
     assert repr(APIError({})) == "Empty error"
+
+
+@parametrize_clients
+@pytest.mark.parametrize("builder", BUILDERS.keys())
+@pytest.mark.parametrize(
+    "body",
+    [
+        "{}",
+        '{"error":"Internal Server Error"}',
+        '{"status":500,"reason":"Database unavailable"}',
+        '{"message":null,"code":null,"hint":null,"details":null}',
+    ],
+    ids=[
+        "empty-object",
+        "unknown-fields",
+        "alternative-format",
+        "null-fields",
+    ],
+)
+async def test_uninformative_json_errors_fall_back_to_status(
+    use_async: bool, builder: str, body: str
+) -> None:
+    server = Server(
+        Response(
+            500,
+            text=body,
+            headers={"Content-Type": "application/json"},
+        )
+    )
+
+    with pytest.raises(APIError) as exc_info:
+        await execute(use_async, server, BUILDERS[builder])
+
+    assert exc_info.value.code == "500"
+    assert exc_info.value.message == "Internal Server Error"
+    assert exc_info.value.details == body

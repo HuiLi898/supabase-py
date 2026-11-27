@@ -28,7 +28,7 @@ from ..base_request_builder import (
     pre_update,
     pre_upsert,
 )
-from ..exceptions import APIError, APIErrorFromJSON, generate_default_error_message
+from ..exceptions import APIError, generate_default_error_message, parse_error_response
 from ..types import RequestBody, ReturnMethod
 
 ReqConfig = RequestConfig[AsyncClient]
@@ -105,8 +105,7 @@ class AsyncQueryRequestBuilder:
             if r.is_success:
                 return APIResponse.from_http_request_response(r)
             else:
-                json_obj = APIErrorFromJSON.model_validate_json(r.content)
-                raise APIError(dict(json_obj))
+                raise APIError(parse_error_response(r))
         except ValidationError as e:
             raise APIError(generate_default_error_message(r)) from e
 
@@ -138,8 +137,7 @@ class AsyncSingleRequestBuilder:
             ):  # Response.ok from JS (https://developer.mozilla.org/en-US/docs/Web/API/Response/ok)
                 return SingleAPIResponse.from_http_request_response(r)
             else:
-                json_obj = APIErrorFromJSON.model_validate_json(r.content)
-                raise APIError(dict(json_obj))
+                raise APIError(parse_error_response(r))
         except ValidationError as e:
             raise APIError(generate_default_error_message(r)) from e
 
@@ -158,8 +156,7 @@ class AsyncExplainRequestBuilder:
             if r.is_success:
                 return r.text
             else:
-                json_obj = APIErrorFromJSON.model_validate_json(r.content)
-                raise APIError(dict(json_obj))
+                raise APIError(parse_error_response(r))
         except ValidationError as e:
             raise APIError(generate_default_error_message(r)) from e
 
@@ -191,8 +188,7 @@ class AsyncMaybeSingleRequestBuilder:
                         }
                     )
             else:
-                json_obj = APIErrorFromJSON.model_validate_json(r.content)
-                raise APIError(dict(json_obj))
+                raise APIError(parse_error_response(r))
         except ValidationError as e:
             raise APIError(generate_default_error_message(r)) from e
 
